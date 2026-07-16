@@ -1,0 +1,437 @@
+{
+  "info": {
+    "_postman_id": "c9bead8e-9768-4d45-a364-25120500015a",
+    "name": "UAS Communication Protocol - Fraud Detection Ingestion API",
+    "description": "Urutan eksekusi: (1) Valid Ingestion, (2) Check Status, (3) List Clean Datasets, (4) List Quarantine Dataset, (5) Delete Existing Quarantine Record, lalu (6) skenario kegagalan. Jalankan server baru jika ingin mengulang penghapusan QTX-9001. Simpan API key sebagai collection variable dan sembunyikan nilainya pada screenshot.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "api_key",
+      "value": "secret-key-123",
+      "type": "string"
+    },
+    {
+      "key": "job_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "quarantine_tx_id",
+      "value": "QTX-9001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Success Scenarios",
+      "item": [
+        {
+          "name": "Success 1 - Valid Ingestion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-SUCCESS-INGEST-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/ingest",
+            "description": "Mengirim tiga transaksi valid dan menyimpan job_id dari respons.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"ecommerce-checkout\",\n  \"batch_id\": \"BATCH-2026-001\",\n  \"transactions\": [\n    {\n      \"tx_id\": \"TX-10001\",\n      \"user_id\": \"USR-901\",\n      \"merchant_id\": \"MRC-100\",\n      \"amount\": 275000.0,\n      \"currency\": \"IDR\",\n      \"transaction_time\": \"2026-07-09T09:30:00Z\",\n      \"device_id\": \"DEVICE-001\",\n      \"ip_address\": \"192.0.2.10\"\n    },\n    {\n      \"tx_id\": \"TX-10002\",\n      \"user_id\": \"USR-902\",\n      \"merchant_id\": \"MRC-101\",\n      \"amount\": 825000.0,\n      \"currency\": \"IDR\",\n      \"transaction_time\": \"2026-07-09T09:31:00Z\",\n      \"device_id\": \"DEVICE-002\",\n      \"ip_address\": \"198.51.100.20\"\n    },\n    {\n      \"tx_id\": \"TX-10003\",\n      \"user_id\": \"USR-903\",\n      \"merchant_id\": \"MRC-102\",\n      \"amount\": 149500.0,\n      \"currency\": \"IDR\",\n      \"transaction_time\": \"2026-07-09T09:32:00Z\",\n      \"device_id\": \"DEVICE-003\",\n      \"ip_address\": \"203.0.113.30\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 202\", function () { pm.response.to.have.status(202); });",
+                  "pm.test(\"Response is JSON\", function () { pm.response.to.be.json; });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Success is true\", function () { pm.expect(body.success).to.eql(true); });",
+                  "pm.test(\"Job ID exists\", function () { pm.expect(body.job_id).to.be.a(\"string\").and.not.empty; });",
+                  "if (body.job_id) { pm.collectionVariables.set(\"job_id\", body.job_id); }",
+                  "pm.test(\"X-Request-ID exists\", function () { pm.expect(pm.response.headers.get(\"X-Request-ID\")).to.exist; });",
+                  "pm.test(\"X-Process-Time-Ms exists\", function () { pm.expect(pm.response.headers.get(\"X-Process-Time-Ms\")).to.exist; });",
+                  "pm.test(\"Response time is below 2000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(2000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Success 2 - Check Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-SUCCESS-STATUS-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/ingest/status/{{job_id}}",
+            "description": "Memeriksa statistik job yang dibuat oleh request sebelumnya."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Job ID matches collection variable\", function () { pm.expect(body.job_id).to.eql(pm.collectionVariables.get(\"job_id\")); });",
+                  "pm.test(\"Statistics are present\", function () { pm.expect(body.statistics).to.be.an(\"object\"); });",
+                  "pm.test(\"Received count is greater than zero\", function () { pm.expect(body.statistics.received).to.be.above(0); });",
+                  "pm.test(\"Trace headers exist\", function () { pm.expect(pm.response.headers.get(\"X-Request-ID\")).to.exist; pm.expect(pm.response.headers.get(\"X-Process-Time-Ms\")).to.exist; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Failure Scenarios",
+      "item": [
+        {
+          "name": "Failure 1 - Validation Error",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-FAILURE-VALIDATION-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/ingest",
+            "description": "Memastikan amount negatif menghasilkan HTTP 400, bukan 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"ecommerce-checkout\",\n  \"batch_id\": \"BATCH-2026-NEGATIVE\",\n  \"transactions\": [\n    {\n      \"tx_id\": \"TX-NEG-001\",\n      \"user_id\": \"USR-950\",\n      \"merchant_id\": \"MRC-150\",\n      \"amount\": -50000,\n      \"currency\": \"IDR\",\n      \"transaction_time\": \"2026-07-09T10:00:00Z\",\n      \"device_id\": \"DEVICE-NEG-001\",\n      \"ip_address\": \"192.0.2.50\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Success is false\", function () { pm.expect(body.success).to.eql(false); });",
+                  "pm.test(\"Error code is VALIDATION_ERROR\", function () { pm.expect(body.error.code).to.eql(\"VALIDATION_ERROR\"); });",
+                  "pm.test(\"Request ID exists\", function () { pm.expect(body.error.request_id).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"No Python stack trace is exposed\", function () { pm.expect(pm.response.text().toLowerCase()).not.to.include(\"traceback (most recent call last)\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Failure 2 - Unauthorized",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-FAILURE-AUTH-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/ingest",
+            "description": "Header X-API-Key sengaja tidak dikirim.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"ecommerce-checkout\",\n  \"batch_id\": \"BATCH-2026-001\",\n  \"transactions\": [\n    {\n      \"tx_id\": \"TX-10001\",\n      \"user_id\": \"USR-901\",\n      \"merchant_id\": \"MRC-100\",\n      \"amount\": 275000.0,\n      \"currency\": \"IDR\",\n      \"transaction_time\": \"2026-07-09T09:30:00Z\",\n      \"device_id\": \"DEVICE-001\",\n      \"ip_address\": \"192.0.2.10\"\n    },\n    {\n      \"tx_id\": \"TX-10002\",\n      \"user_id\": \"USR-902\",\n      \"merchant_id\": \"MRC-101\",\n      \"amount\": 825000.0,\n      \"currency\": \"IDR\",\n      \"transaction_time\": \"2026-07-09T09:31:00Z\",\n      \"device_id\": \"DEVICE-002\",\n      \"ip_address\": \"198.51.100.20\"\n    },\n    {\n      \"tx_id\": \"TX-10003\",\n      \"user_id\": \"USR-903\",\n      \"merchant_id\": \"MRC-102\",\n      \"amount\": 149500.0,\n      \"currency\": \"IDR\",\n      \"transaction_time\": \"2026-07-09T09:32:00Z\",\n      \"device_id\": \"DEVICE-003\",\n      \"ip_address\": \"203.0.113.30\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Success is false\", function () { pm.expect(body.success).to.eql(false); });",
+                  "pm.test(\"Error code is UNAUTHORIZED\", function () { pm.expect(body.error.code).to.eql(\"UNAUTHORIZED\"); });",
+                  "pm.test(\"Request ID exists\", function () { pm.expect(body.error.request_id).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dataset Management",
+      "item": [
+        {
+          "name": "List Clean Datasets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-DATASET-CLEAN-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/datasets",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Response contains records and count\", function () { pm.expect(body.records).to.be.an(\"array\"); pm.expect(body.total_records).to.be.a(\"number\"); });",
+                  "pm.test(\"Request ID exists\", function () { pm.expect(body.request_id).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Quarantine Dataset",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-DATASET-QUARANTINE-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/datasets/quarantine",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Response contains records and count\", function () { pm.expect(body.records).to.be.an(\"array\"); pm.expect(body.total_records).to.be.a(\"number\"); });",
+                  "pm.test(\"Request ID exists\", function () { pm.expect(body.request_id).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Existing Quarantine Record",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-DELETE-QUARANTINE-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/datasets/quarantine/{{quarantine_tx_id}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Requested record was deleted\", function () { pm.expect(body.success).to.eql(true); pm.expect(body.tx_id).to.eql(pm.collectionVariables.get(\"quarantine_tx_id\")); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Additional Reliability Tests",
+      "item": [
+        {
+          "name": "Check Unknown Job ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-UNKNOWN-JOB-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/ingest/status/JOB-DOES-NOT-EXIST",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () { pm.response.to.have.status(404); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Standard error contract is returned\", function () { pm.expect(body.success).to.eql(false); pm.expect(body.error.code).to.be.a(\"string\"); pm.expect(body.error.request_id).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Unknown Quarantine Record",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-UNKNOWN-QUARANTINE-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/datasets/quarantine/QTX-DOES-NOT-EXIST",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () { pm.response.to.have.status(404); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Standard error contract is returned\", function () { pm.expect(body.success).to.eql(false); pm.expect(body.error.code).to.be.a(\"string\"); pm.expect(body.error.request_id).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid API Key",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "definitely-wrong",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "POSTMAN-INVALID-KEY-001",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/datasets",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Success is false\", function () { pm.expect(body.success).to.eql(false); });",
+                  "pm.test(\"Error code is UNAUTHORIZED\", function () { pm.expect(body.error.code).to.eql(\"UNAUTHORIZED\"); });",
+                  "pm.test(\"Request ID exists\", function () { pm.expect(body.error.request_id).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

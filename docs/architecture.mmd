@@ -1,0 +1,35 @@
+flowchart LR
+    Client["E-Commerce Client / Postman"]
+    Protocol["HTTP REST + JSON"]
+    Middleware["Request ID and Timing Middleware"]
+    Auth["API Key Authentication"]
+    Validation["Validation Layer"]
+    Service["FastAPI Ingestion Service"]
+    Jobs[("In-Memory Job Store")]
+    Clean[("Clean Dataset Store")]
+    Quarantine[("Quarantine Dataset Store")]
+    Logs["Structured Terminal Logs"]
+    Capture["Wireshark Traffic Capture"]
+    Repo["GitHub Repository / Evidence"]
+    Response["HTTP JSON Response"]
+
+    Client -->|"HTTP request on port 8000"| Protocol
+    Protocol --> Middleware
+    Middleware -->|"X-Request-ID"| Auth
+    Auth -->|"Authorized"| Validation
+    Auth -->|"401 Unauthorized"| Response
+    Validation -->|"Valid schema"| Service
+    Validation -->|"400 Validation Error"| Response
+    Service --> Jobs
+    Service -->|"Unique transaction"| Clean
+    Service -->|"Duplicate or mock invalid record"| Quarantine
+    Jobs --> Response
+    Clean --> Response
+    Quarantine --> Response
+    Response -->|"JSON, X-Request-ID, X-Process-Time-Ms"| Client
+
+    Middleware -.->|"timestamp, method, path, status, duration"| Logs
+    Protocol -.->|"observed local traffic"| Capture
+    Logs -.-> Repo
+    Capture -.-> Repo
+    Client -.->|"Postman test evidence"| Repo

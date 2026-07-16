@@ -1,0 +1,3 @@
+Target file: failure-01.png
+
+Jalankan "Failure 1 - Validation Error" dengan amount -50000. Ambil screenshot nyata yang menampilkan HTTP 400 Bad Request, success=false, code VALIDATION_ERROR, request_id, details, dan hasil test. Pastikan tidak ada Python stack trace pada respons.

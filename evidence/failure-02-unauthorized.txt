@@ -1,0 +1,3 @@
+Target file: failure-02.png
+
+Jalankan "Failure 2 - Unauthorized" tanpa header X-API-Key. Ambil screenshot nyata yang menampilkan HTTP 401 Unauthorized, success=false, code UNAUTHORIZED, message, request_id, dan hasil test.

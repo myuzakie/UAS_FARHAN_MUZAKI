@@ -1,0 +1,101 @@
+{
+  "valid_single_transaction_batch": {
+    "source": "ecommerce-checkout",
+    "batch_id": "BATCH-2026-SINGLE",
+    "transactions": [
+      {
+        "tx_id": "TX-10001",
+        "user_id": "USR-901",
+        "merchant_id": "MRC-100",
+        "amount": 275000.0,
+        "currency": "IDR",
+        "transaction_time": "2026-07-09T09:30:00Z",
+        "device_id": "DEVICE-001",
+        "ip_address": "192.0.2.10"
+      }
+    ]
+  },
+  "valid_three_transaction_batch": {
+    "source": "ecommerce-checkout",
+    "batch_id": "BATCH-2026-001",
+    "transactions": [
+      {
+        "tx_id": "TX-10001",
+        "user_id": "USR-901",
+        "merchant_id": "MRC-100",
+        "amount": 275000.0,
+        "currency": "IDR",
+        "transaction_time": "2026-07-09T09:30:00Z",
+        "device_id": "DEVICE-001",
+        "ip_address": "192.0.2.10"
+      },
+      {
+        "tx_id": "TX-10002",
+        "user_id": "USR-902",
+        "merchant_id": "MRC-101",
+        "amount": 825000.0,
+        "currency": "IDR",
+        "transaction_time": "2026-07-09T09:31:00Z",
+        "device_id": "DEVICE-002",
+        "ip_address": "198.51.100.20"
+      },
+      {
+        "tx_id": "TX-10003",
+        "user_id": "USR-903",
+        "merchant_id": "MRC-102",
+        "amount": 149500.0,
+        "currency": "IDR",
+        "transaction_time": "2026-07-09T09:32:00Z",
+        "device_id": "DEVICE-003",
+        "ip_address": "203.0.113.30"
+      }
+    ]
+  },
+  "invalid_negative_amount_batch": {
+    "source": "ecommerce-checkout",
+    "batch_id": "BATCH-2026-NEGATIVE",
+    "transactions": [
+      {
+        "tx_id": "TX-NEG-001",
+        "user_id": "USR-950",
+        "merchant_id": "MRC-150",
+        "amount": -50000,
+        "currency": "IDR",
+        "transaction_time": "2026-07-09T10:00:00Z",
+        "device_id": "DEVICE-NEG-001",
+        "ip_address": "192.0.2.50"
+      }
+    ]
+  },
+  "malformed_incomplete_transaction": {
+    "source": "ecommerce-checkout",
+    "batch_id": "BATCH-2026-INCOMPLETE",
+    "transactions": [
+      {
+        "tx_id": "TX-INCOMPLETE-001",
+        "amount": 100000.0,
+        "currency": "IDR"
+      }
+    ]
+  },
+  "quarantine_examples": [
+    {
+      "tx_id": "QTX-9001",
+      "reason": "INVALID_CURRENCY",
+      "raw_record": {
+        "tx_id": "QTX-9001",
+        "amount": 125000.0,
+        "currency": "XYZ1"
+      }
+    },
+    {
+      "tx_id": "QTX-9002",
+      "reason": "INVALID_SCHEMA",
+      "raw_record": {
+        "tx_id": "QTX-9002",
+        "amount": "not-a-number",
+        "currency": "IDR"
+      }
+    }
+  ]
+}

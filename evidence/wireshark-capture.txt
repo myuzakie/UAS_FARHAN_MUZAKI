@@ -1,0 +1,3 @@
+Target file: wireshark-capture.png
+
+Lakukan capture manual pada Npcap Loopback Adapter ketika request Postman dikirim. Gunakan filter tcp.port == 8000 atau http. Screenshot harus memperlihatkan source/destination, port 8000, method/path atau response status yang benar-benar terlihat. Jangan mengklaim payload terlihat apabila capture hanya menampilkan TCP.
