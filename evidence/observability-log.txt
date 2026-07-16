@@ -1,3 +1,0 @@
-Target file: observability-log.png
-
-Ambil screenshot terminal Uvicorn setelah request Postman. Tampilkan structured log yang berisi timestamp, request_id, HTTP method, path, status, dan duration_ms. Cocokkan request_id dengan salah satu response Postman. Jangan tampilkan credential.

@@ -1,3 +1,0 @@
-Target file: success-02.png
-
-Setelah valid ingestion menyimpan collection variable job_id, jalankan "Success 2 - Check Status". Ambil screenshot nyata yang menampilkan HTTP 200, job_id yang sama, status completed, statistik received/valid/quarantined/duplicates, dan Test Results.

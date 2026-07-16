@@ -1,3 +1,0 @@
-Target file: success-01.png
-
-Jalankan request Postman "Success 1 - Valid Ingestion". Ambil screenshot nyata yang menampilkan POST /api/v1/ingest, HTTP 202 Accepted, success=true, job_id, request_id, serta Postman Test Results. Tampilkan header X-Request-ID dan X-Process-Time-Ms jika ruang memungkinkan. Sembunyikan nilai X-API-Key.
